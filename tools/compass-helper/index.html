@@ -1,0 +1,374 @@
+<!doctype html><meta charset="utf-8"><title>Center the compass</title>
+<style>
+body{font:14px system-ui;margin:16px;background:#111;color:#ddd}
+#wrap{position:relative;display:inline-block;max-width:100%;cursor:crosshair}
+#wrap img{display:block;max-width:100%;height:auto}
+#ov{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+pre{background:#1c1c1c;padding:10px;border-radius:6px;color:#9cf;display:inline-block;margin:6px 8px 6px 0;vertical-align:top}
+fieldset{border:1px solid #333;border-radius:6px;margin:8px 0;padding:8px 12px}
+legend{color:#aaa}
+.row{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;margin:4px 0}
+.row label{display:flex;gap:6px;align-items:center}
+input[type=number]{width:5em}input[type=text]{width:28em;max-width:90vw}
+.px{color:#888;font-size:12px}.warn{color:#f96}
+</style>
+<h1>Center the compass on the house</h1>
+<p>Works on <code>MiCasa-uncropped.jpg</code> (the 1600×984 photo before the 30% crop now deployed as <code>roles/api/files/MiCasa.jpg</code>). Click the house's center. Arrow keys nudge it by 1 px (hold Shift for 10 px). Coordinates are in real image pixels, however the page is scaled. Everything outside the yellow crop is dimmed, since it won't be in the deployed image.</p>
+
+<fieldset><legend>Crop &amp; ring</legend><div class="row">
+ <label>Crop % <input id="pct" type="number" min="0" max="50" step="5" value="30"></label>
+ <label>Ring radius px <input id="rad" type="number" min="50" max="492" step="0.1" value="265.3"></label>
+ <label><input id="dim" type="checkbox" checked> Dim outside crop</label>
+</div></fieldset>
+
+<fieldset><legend>Text (sizes are × ring radius, the same way the renderer sizes them)</legend>
+ <div class="row">
+  <label>N/E/S/W size <input id="cardSz" type="number" step="0.005" min="0.02" max="0.3" value="0.09"></label><span class="px" id="cardPx"></span>
+  <label>Ring &amp; N/E/S/W color <input id="ringCol" type="color" value="#fff700"></label>
+ </div>
+ <div class="row">
+  <label>Sunrise/Sunset size <input id="raySz" type="number" step="0.005" min="0.02" max="0.3" value="0.09"></label><span class="px" id="rayPx"></span>
+  <label>Sunrise color <input id="riseCol" type="color" value="#f59700"></label>
+  <label>Sunset color <input id="setCol" type="color" value="#d82613"></label>
+ </div>
+ <div class="row">
+  <label>Top-left readout size <input id="readSz" type="number" step="0.005" min="0.02" max="0.3" value="0.09"></label><span class="px" id="readPx"></span>
+  <label>Readout color <input id="readCol" type="color" value="#ffffff"></label>
+ </div>
+ <div class="row">
+  <label><input id="isToday" type="checkbox" checked> Viewing today (shows the time after the date)</label>
+  <label>Sample time <input id="nowTime" type="time" step="1" value="13:02:31"></label>
+ </div>
+ <div class="row">
+  <label>Moon readout size <input id="extraSz" type="number" step="0.005" min="0.02" max="0.3" value="0.08"></label><span class="px" id="extraPx"></span>
+  <label>Moon readout color <input id="extraCol" type="color" value="#9fd3ff"></label>
+  <label>Black outline px <input id="outline" type="number" step="0.5" min="0" max="10" value="3"></label>
+ </div>
+</fieldset>
+
+<fieldset><legend>Keep text off the compass</legend>
+ <div class="row">
+  <label>Sunrise/Sunset labels
+   <select id="rayMode">
+    <option value="auto" selected>Outward, wrap only if needed</option>
+    <option value="wrap">Outward, always 2 lines</option>
+    <option value="line">Outward, single line</option>
+    <option value="legacy">Centered (current renderer, can cross)</option>
+   </select></label>
+  <label><input id="wrapRead" type="checkbox" checked> Wrap readout &amp; extra around the compass</label>
+  <label><input id="koLabels" type="checkbox" checked> Keep-out includes N/E/S/W labels</label>
+  <label><input id="showKo" type="checkbox"> Show keep-out circle</label>
+  <label><input id="leaders" type="checkbox" checked> Move clashing rise/set labels out, with leader lines</label>
+ </div>
+</fieldset>
+
+<fieldset><legend>Sun &amp; moon (sample positions; try negative elevations)</legend>
+ <div class="row">
+  <label>Sun azimuth° <input id="sunAz" type="number" step="1" min="0" max="360" value="205"></label>
+  <label>Sun elevation° <input id="sunEl" type="number" step="1" min="-90" max="90" value="32"></label>
+ </div>
+ <div class="row">
+  <label>Moon azimuth° <input id="moonAz" type="number" step="1" min="0" max="360" value="86"></label>
+  <label>Moon elevation° <input id="moonEl" type="number" step="1" min="-90" max="90" value="-8"></label>
+  <label>Illuminated % <input id="illum" type="number" step="1" min="0" max="100" value="62"></label>
+  <label><select id="waxing"><option value="1" selected>Waxing</option><option value="0">Waning</option></select></label>
+ </div>
+ <div class="row">
+  <label>Moon size <input id="moonSz" type="number" step="0.005" min="0.02" max="0.3" value="0.06"></label><span class="px" id="moonPx"></span>
+  <label>Moon lit color <input id="moonCol" type="color" value="#f4f1de"></label>
+  <label><input id="faceSun" type="checkbox" checked> Lit side faces the sun</label>
+ </div>
+ <div class="row">
+  <label>Placement
+   <select id="proj">
+    <option value="ortho" selected>Inside ring (r·cos elev)</option>
+    <option value="equi">Horizon = ring, below horizon goes outside it</option>
+   </select></label>
+  <label><input id="bodyLbl" type="checkbox" checked> Elevation labels on sun &amp; moon</label>
+ </div>
+ <div class="row">
+  <label><input id="moonRays" type="checkbox" checked> Moonrise/moonset rays</label>
+  <label><input id="moonRayLbl" type="checkbox" checked> Their labels</label>
+  <label><input id="moonArc" type="checkbox" checked> Moon arc</label>
+  <label>Moon arc radius <input id="moonArcR" type="number" step="0.01" min="0.5" max="1" value="0.88"></label><span class="px">× r (1 = on the ring, with the sun arc)</span>
+ </div>
+ <div class="row">
+  <label>Moonrise <input id="mrT" type="time" value="13:41"></label>
+  <label>az° <input id="mrAz" type="number" step="0.5" value="92"></label>
+  <label>Moonset <input id="msT" type="time" value="01:52"></label>
+  <label>az° <input id="msAz" type="number" step="0.5" value="268"></label>
+  <label>Moon ray color <input id="moonRayCol" type="color" value="#9fd3ff"></label>
+  <label><input id="moonDash" type="checkbox" checked> Dashed moon rays</label>
+ </div>
+ <div class="row">
+  <label>Below horizon
+   <select id="belowStyle">
+    <option value="fade" selected>See-through with dashed outline</option>
+    <option value="solid">Solid, same as above horizon</option>
+   </select></label>
+  <label>See-through opacity <input id="belowOp" type="number" step="0.05" min="0.05" max="1" value="0.75"></label>
+ </div>
+</fieldset>
+
+<div id="wrap"><img id="img" src="MiCasa-uncropped.jpg">
+<svg id="ov" viewBox="0 0 1600 984"><g id="g"></g><text id="meas" x="-9999" y="-9999" visibility="hidden"></text></svg></div>
+<div id="out"></div>
+<script>
+// Image size is read from the photo on load, so a different source photo just works.
+let W=1600,H=984;const $=id=>document.getElementById(id);
+// Sample rise/set (2026-11-06); the current sun/moon come from the inputs.
+const RISE=108.5,SET=251.5;
+const sgn=v=>(v>=0?'+':'−')+Math.abs(v).toFixed(1);
+// Moon disc with its phase. Drawn lit-side-right (waxing, as seen from the
+// northern hemisphere), then rotated: 180° for waning, or toward the sun.
+// Phase name from illuminated fraction + waxing/waning.
+function phaseName(k,waxing){
+  if(k<0.02)return'New Moon'; if(k>0.98)return'Full Moon';
+  if(Math.abs(k-0.5)<0.03)return waxing?'First Quarter':'Last Quarter';
+  return`${waxing?'Waxing':'Waning'} ${k<0.5?'Crescent':'Gibbous'}`;
+}
+// faded: false = solid, or the opacity to draw at when below the horizon.
+function moonSvg(x,y,R,k,rot,lit,faded){
+  const rx=R*Math.abs(2*k-1), sweep=k>0.5?1:0, op=faded||1;
+  const litPath=k<=0.005?'':k>=0.995?`<circle cx="${x}" cy="${y}" r="${R}" fill="${lit}"/>`:
+    `<path fill="${lit}" d="M ${x} ${y-R} A ${R} ${R} 0 0 1 ${x} ${y+R} A ${rx} ${R} 0 0 ${sweep} ${x} ${y-R} Z"/>`;
+  return `<g opacity="${op}" transform="rotate(${rot} ${x} ${y})">`+
+    `<circle cx="${x}" cy="${y}" r="${R}" fill="#1b1d22" fill-opacity="0.85"/>`+litPath+
+    `<circle cx="${x}" cy="${y}" r="${R}" fill="none" stroke="${lit}" stroke-width="1.5" stroke-opacity="0.7" ${faded?'stroke-dasharray="4 3"':''}/></g>`;
+}
+let px=810,py=504.5; // house center behind the deployed 2026-11-07 crop (30%, left 250, top 160)
+const rad=d=>d*Math.PI/180;
+const pt=(cx,cy,r,az)=>[cx+r*Math.sin(rad(az)),cy-r*Math.cos(rad(az))];
+function arc(cx,cy,r,a,b){const d=((b-a)%360+360)%360;if(!d)return'';const[x1,y1]=pt(cx,cy,r,a),[x2,y2]=pt(cx,cy,r,b);
+  return`M ${x1} ${y1} A ${r} ${r} 0 ${d>180?1:0} 1 ${x2} ${y2}`;}
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// Text width in image px, measured with the same font the overlay uses.
+function tw(s,size,bold){const m=$('meas');m.setAttribute('font-size',size);m.setAttribute('font-weight',bold?'bold':'normal');m.textContent=s;return m.getComputedTextLength();}
+// Multi-line <text>: lines[] centred vertically on y (mid) or starting at baseline y (top).
+function textEl(x,y,lines,size,fill,anchor,halo,valign){
+  const lh=size*1.2, y0=valign==='mid'?y-(lines.length-1)*lh/2:y;
+  return `<text x="${x}" y="${y0}" fill="${fill}" font-size="${size}" text-anchor="${anchor}" ${valign==='mid'?'dominant-baseline="middle"':''} ${halo}>`+
+    lines.map((l,i)=>`<tspan x="${x}" ${i?`dy="${lh}"`:''}>${esc(l)}</tspan>`).join('')+'</text>';
+}
+function draw(){
+  const f=(+$('pct').value||0)/100, r=+$('rad').value||265;
+  const w=Math.round(W*(1-f)), h=Math.round(H*(1-f));
+  let left=Math.round(px-w/2), top=Math.round(py-h/2);
+  const cl=Math.min(Math.max(left,0),W-w), ct=Math.min(Math.max(top,0),H-h);
+  const clamped=cl!==left||ct!==top; left=cl; top=ct;
+  const cx=px, cy=py, lcx=px-left, lcy=py-top, right=left+w, bottom=top+h;
+  const fits=lcx-r>=0&&lcy-r>=0&&lcx+r<=w&&lcy+r<=h;
+  const ring=$('ringCol').value, ol=+$('outline').value, pad=ol+6;
+  const halo=`style="paint-order:stroke;stroke:#000;stroke-width:${ol}px;stroke-opacity:0.6"`;
+  const sz={card:r*$('cardSz').value,ray:r*$('raySz').value,read:r*$('readSz').value,extra:r*$('extraSz').value};
+  sz.moon=r*$('moonSz').value;
+  for(const k of['card','ray','read','extra','moon'])$(k+'Px').textContent=`= ${sz[k].toFixed(1)} px`;
+  const CUR=+$('sunAz').value, ELEV=+$('sunEl').value, MAZ=+$('moonAz').value, MEL=+$('moonEl').value;
+  // Where a body at (az, elev) lands: either the current renderer's r·cos(elev),
+  // or an equidistant horizon projection where the ring is the horizon.
+  const bodyR=el=>$('proj').value==='equi'?r*(90-el)/90:r*Math.cos(rad(el));
+  // Keep-out: the ring, or the ring plus its N/E/S/W labels.
+  const ko=$('koLabels').checked?r*1.12+sz.card*0.6:r+4;
+  const off=[];
+  let p=[];
+  if($('dim').checked)p.push(`<path fill="#000" fill-opacity="0.55" fill-rule="evenodd" d="M0 0H${W}V${H}H0Z M${left} ${top}h${w}v${h}h${-w}Z"/>`);
+  p.push(`<rect x="${left}" y="${top}" width="${w}" height="${h}" fill="none" stroke="#ff0" stroke-width="3" stroke-dasharray="12 8"/>`);
+  if($('showKo').checked)p.push(`<circle cx="${cx}" cy="${cy}" r="${ko}" fill="#f0f" fill-opacity="0.08" stroke="#f0f" stroke-dasharray="4 6"/>`);
+  p.push(`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${ring}" stroke-width="2" stroke-opacity="0.85"/>`);
+  for(const[d,l]of[[0,'N'],[30],[60],[90,'E'],[120],[150],[180,'S'],[210],[240],[270,'W'],[300],[330]]){
+    const[x1,y1]=pt(cx,cy,r*0.92,d),[x2,y2]=pt(cx,cy,r,d);
+    p.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${ring}" stroke-width="2" stroke-opacity="0.85"/>`);
+    if(l){const[lx,ly]=pt(cx,cy,r*1.12,d);
+      p.push(`<text x="${lx}" y="${ly}" fill="${ring}" font-size="${sz.card}" font-weight="bold" text-anchor="middle" dominant-baseline="middle" ${halo}>${l}</text>`);
+      if(lx-sz.card/2<left||lx+sz.card/2>right||ly-sz.card/2<top||ly+sz.card/2>bottom)off.push(l);}
+  }
+
+  // Sunrise/sunset: anchored on the side facing away from the ring, so the
+  // text grows outward instead of back across the compass.
+  // Same treatment for moonrise/moonset when they're switched on (dashed
+  // and thinner by default, to tell them apart from the sun's).
+  const mode=$('rayMode').value, MR=+$('mrAz').value, MS=+$('msAz').value, mCol=$('moonRayCol').value;
+  const rays=[[RISE,$('riseCol').value,'Sunrise','06:52',true,false],[SET,$('setCol').value,'Sunset','17:38',true,false]];
+  if($('moonRays').checked)rays.push([MR,mCol,'Moonrise',$('mrT').value,$('moonRayLbl').checked,true],[MS,mCol,'Moonset',$('msT').value,$('moonRayLbl').checked,true]);
+  const boxes=[], leadersUsed=[];
+  for(const[d,l]of[[0,'N'],[90,'E'],[180,'S'],[270,'W']]){const[lx,ly]=pt(cx,cy,r*1.12,d),bw=tw(l,sz.card,true);
+    boxes.push({n:l,x0:lx-bw/2,x1:lx+bw/2,y0:ly-sz.card/2,y1:ly+sz.card/2});}
+  for(const[az,col,cap,t,showLbl,isMoon]of rays){
+    const[x,y]=pt(cx,cy,r,az);
+    p.push(isMoon
+      ?`<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="${col}" stroke-width="2" stroke-opacity="0.85" ${$('moonDash').checked?'stroke-dasharray="8 5"':''}/>`
+      :`<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="${col}" stroke-width="3" stroke-opacity="0.9"/>`);
+    if(!showLbl)continue;
+    const one=`${cap} ${t} (${az.toFixed(1)}°)`, two=[`${cap} ${t}`,`(${az.toFixed(1)}°)`];
+    const s=Math.sin(rad(az)), c=Math.cos(rad(az));
+    if(mode==='legacy'){const[lx,ly]=pt(cx,cy,r*1.22,az),bw=tw(one,sz.ray);p.push(textEl(lx,ly,[one],sz.ray,col,'middle',halo,'mid'));
+      boxes.push({n:cap,x0:lx-bw/2,x1:lx+bw/2,y0:ly-sz.ray/2,y1:ly+sz.ray/2});continue;}
+    // Near due N/S there's no "outward" side horizontally -- centre it and push it out vertically instead.
+    const anchor=Math.abs(s)<0.35?'middle':(s>0?'start':'end');
+    // extra: how much further out along the ray; dy: vertical shift.
+    const place=(lines,extra,dy)=>{
+      const lw=Math.max(...lines.map(l=>tw(l,sz.ray))), lh=sz.ray*1.2*lines.length;
+      const[lx0,ly0]=pt(cx,cy,r+pad+extra,az);
+      const ly=(anchor==='middle'?ly0-Math.sign(c)*lh/2:ly0)+dy;
+      const x0=anchor==='start'?lx0:anchor==='end'?lx0-lw:lx0-lw/2;
+      const box={n:cap,x0,x1:x0+lw,y0:ly-lh/2,y1:ly+lh/2};
+      const inCrop=box.x0>=left&&box.x1<=right&&box.y0>=top&&box.y1<=bottom;
+      // Nearest point of the box to the compass center must stay outside the ring.
+      const nx=Math.min(Math.max(cx,box.x0),box.x1), ny=Math.min(Math.max(cy,box.y0),box.y1);
+      const offRing=Math.hypot(nx-cx,ny-cy)>=r+2;
+      const free=!boxes.some(b=>box.x0<b.x1&&b.x0<box.x1&&box.y0<b.y1&&b.y0<box.y1);
+      return{lx:lx0,ly,lines,inCrop,box,ok:inCrop&&offRing&&free,moved:extra!==0||dy!==0};
+    };
+    // Default spot first; if it collides (or leaves the crop), try moving the
+    // label further out and/or up/down, and join it to its ray with a leader line.
+    const forms=mode==='wrap'?[two]:mode==='line'?[[one]]:[[one],two];
+    const steps=[[0,0]];
+    if($('leaders').checked){const st=sz.ray*1.25;
+      for(const ex of[0,r*0.12,r*0.25])for(let i=1;i<=5;i++)for(const sg of[1,-1])steps.push([ex,sg*i*st]);
+      steps.push([r*0.12,0],[r*0.25,0]);}
+    let L=null;
+    for(const[ex,dy]of steps){for(const f of forms){const c2=place(f,ex,dy);if(c2.ok){L=c2;break;}}if(L)break;}
+    if(!L){L=place(forms[forms.length-1],0,0);if(!L.inCrop)off.push(cap+' label');}
+    boxes.push(L.box);
+    if(L.moved){
+      const[x1,y1]=pt(cx,cy,r+3,az), b=L.box;
+      const ex=anchor==='start'?b.x0-3:anchor==='end'?b.x1+3:L.lx, ey=anchor==='middle'?(c>0?b.y1+3:b.y0-3):L.ly;
+      p.push(`<circle cx="${x1}" cy="${y1}" r="2.5" fill="${col}"/>`+
+        `<line x1="${x1}" y1="${y1}" x2="${ex}" y2="${ey}" stroke="#000" stroke-width="${1.5+ol}" stroke-opacity="0.5"/>`+
+        `<line x1="${x1}" y1="${y1}" x2="${ex}" y2="${ey}" stroke="${col}" stroke-width="1.5" stroke-opacity="0.9"/>`);
+      leadersUsed.push(cap);
+    }
+    p.push(textEl(L.lx,L.ly,L.lines,sz.ray,col,anchor,halo,'mid'));
+  }
+  // Labels that overlap each other -- the main "too busy" signal.
+  const clash=[];
+  for(let i=0;i<boxes.length;i++)for(let j=i+1;j<boxes.length;j++){const a=boxes[i],b=boxes[j];
+    if(a.x0<b.x1&&b.x0<a.x1&&a.y0<b.y1&&b.y0<a.y1)clash.push(`${a.n} & ${b.n}`);}
+  // Moon arc: moonrise → moonset clockwise, on its own radius so it doesn't
+  // sit on top of the sun arc. Solid up to the moon while it's up.
+  if($('moonArc').checked){
+    const rm=r*(+$('moonArcR').value||0.88), MAZn=+$('moonAz').value, up=+$('moonEl').value>=0;
+    const faint=`fill="none" stroke="${mCol}" stroke-width="3" stroke-opacity="0.35" stroke-dasharray="6,6"`;
+    if(up){p.push(`<path d="${arc(cx,cy,rm,MR,MAZn)}" fill="none" stroke="${mCol}" stroke-width="4" stroke-opacity="0.85"/>`);
+      p.push(`<path d="${arc(cx,cy,rm,MAZn,MS)}" ${faint}/>`);}
+    else p.push(`<path d="${arc(cx,cy,rm,MR,MS)}" ${faint}/>`);
+  }
+  p.push(`<path d="${arc(cx,cy,r,RISE,CUR)}" fill="none" stroke="#ffd54a" stroke-width="5" stroke-opacity="0.9"/>`);
+  p.push(`<path d="${arc(cx,cy,r,CUR,SET)}" fill="none" stroke="#f5a623" stroke-width="3" stroke-opacity="0.35" stroke-dasharray="6,6"/>`);
+  // Sun and moon are always drawn. Below the horizon they're see-through
+  // with a dashed outline unless "Solid" is picked (and, in the
+  // equidistant mode, they sit outside the ring).
+  const fadeOp=$('belowStyle').value==='fade'?Math.min(Math.max(+$('belowOp').value||0.45,0.05),1):false;
+  const[sx,sy]=pt(cx,cy,bodyR(ELEV),CUR), sunFade=ELEV<0&&fadeOp;
+  const[mx,my]=pt(cx,cy,bodyR(MEL),MAZ), moonFade=MEL<0&&fadeOp;
+  const deg=v=>v.toFixed(1);
+  const k=Math.min(Math.max(+$('illum').value/100,0),1), waxing=$('waxing').value==='1';
+  const rot=$('faceSun').checked?Math.atan2(sy-my,sx-mx)*180/Math.PI:(waxing?0:180);
+  p.push(moonSvg(mx,my,sz.moon,k,rot,$('moonCol').value,moonFade));
+  p.push(sunFade
+    ?`<circle cx="${sx}" cy="${sy}" r="${r*0.06}" fill="#ffd54a" opacity="${sunFade}" stroke="#ffd54a" stroke-width="2" stroke-dasharray="4 3"/>`
+    :`<circle cx="${sx}" cy="${sy}" r="${r*0.06}" fill="#ffd54a" stroke="#000" stroke-width="1.5" stroke-opacity="0.5"/>`);
+  if($('bodyLbl').checked){
+    // Right of the body by default. If that overlaps the other body, its
+    // label, or a rise/set/N/E/S/W label, try the other sides and diagonals,
+    // stepping further out; far enough away to be ambiguous gets a leader line.
+    const bodies=[[sx,sy,r*0.06,`${deg(CUR)}° ${sgn(ELEV)}°`,'#ffd54a','Sun'],[mx,my,sz.moon,`${deg(MAZ)}° ${sgn(MEL)}°`,$('moonCol').value,'Moon']];
+    const bodyBoxes=bodies.map(([x,y,R])=>({x0:x-R-2,y0:y-R-2,x1:x+R+2,y1:y+R+2}));
+    const hit=(a,b)=>a.x0<b.x1&&b.x0<a.x1&&a.y0<b.y1&&b.y0<a.y1;
+    const dirs=[[1,0],[-1,0],[0,-1],[0,1],[1,-1],[1,1],[-1,-1],[-1,1]];
+    for(const[x,y,R,t,fill,n]of bodies){
+      const lw=tw(t,sz.extra), lh=sz.extra;
+      const cand=(step,dx,dy)=>{let reach=R+4+step*lh*1.3;if(dx&&dy)reach*=0.75;
+        const ax=x+dx*reach, ay=y+dy*(reach+lh/2), x0=dx>0?ax:dx<0?ax-lw:ax-lw/2;
+        return{n:n+' az/el',x0,y0:ay-lh/2,x1:x0+lw,y1:ay+lh/2};};
+      let box=cand(0,1,0), moved=false;
+      search: for(let step=0;step<5;step++)for(const[dx,dy]of dirs){const b=cand(step,dx,dy);
+        if(b.x0>=left&&b.y0>=top&&b.x1<=right&&b.y1<=bottom&&![...boxes,...bodyBoxes].some(o=>hit(b,o))){box=b;moved=step||dx!==1||dy;break search;}}
+      boxes.push(box);
+      if(moved){const nx=Math.min(Math.max(x,box.x0),box.x1), ny=Math.min(Math.max(y,box.y0),box.y1), d=Math.hypot(nx-x,ny-y);
+        if(d>R+6){const ux=(nx-x)/d, uy=(ny-y)/d;
+          const l=`x1="${x+ux*(R+1)}" y1="${y+uy*(R+1)}" x2="${nx-ux*2}" y2="${ny-uy*2}"`;
+          p.push(`<line ${l} stroke="#000" stroke-width="${1.5+ol}" stroke-opacity="0.5"/><line ${l} stroke="${fill}" stroke-width="1.5" stroke-opacity="0.9"/>`);
+          leadersUsed.push(n+' az/el');}}
+      p.push(`<text x="${box.x0}" y="${(box.y0+box.y1)/2}" fill="${fill}" font-size="${sz.extra}" dominant-baseline="middle" ${halo}>${esc(t)}</text>`);
+    }
+  }
+  for(const[x,y,R,n]of[[sx,sy,r*0.06,'Sun'],[mx,my,sz.moon,'Moon']])
+    if(x-R<left||x+R>right||y-R<top||y+R>bottom)off.push(n);
+
+  // Readout + extra: top-left of the (cropped) image, as in the renderer.
+  // With wrapping on, each line is word-wrapped to the room left between
+  // the crop's left edge and the keep-out circle at that line's height.
+  const rx=left+w*0.02;
+  let base=top+h*0.05, crossed=false;
+  const room=(yTop,yBot)=>{
+    const dy=cy<yTop?yTop-cy:cy>yBot?cy-yBot:0;
+    const lim=dy>=ko?right:cx-Math.sqrt(ko*ko-dy*dy);
+    return Math.min(lim,right)-rx-pad;
+  };
+  // A block is a list of fixed lines; with wrapping on, each fixed line is
+  // further word-wrapped where it would run into the compass.
+  const block=(lines,size,fill,bold)=>{
+    const lh=size*1.2, out=[];
+    for(const text of lines){
+      if(!$('wrapRead').checked){out.push(text);continue;}
+      let cur='';
+      for(const wd of text.split(/ +/).filter(Boolean)){
+        const tryL=cur?cur+' '+wd:wd, y=base+out.length*lh;
+        if(!cur||tw(tryL,size,bold)<=room(y-size*0.8,y+size*0.25))cur=tryL;
+        else{out.push(cur);cur=wd;}
+      }
+      if(cur)out.push(cur);
+    }
+    out.forEach((l,i)=>{const y=base+i*lh;if(tw(l,size,bold)>room(y-size*0.8,y+size*0.25))crossed=true;});
+    p.push(textEl(rx,base,out,size,fill,'start',halo,'top'));
+    base+=out.length*lh+size*0.3;
+  };
+  // The separator dot is glued to the value before it (non-breaking space),
+  // so wrapping never starts a line with "·".
+  const DOT='\u00a0·';
+  const dayMin=(17*60+38)-(6*60+52); // sample sunrise 06:52 → sunset 17:38
+  block([
+    $('isToday').checked?`2026-11-06 ${($('nowTime').value+':00').slice(0,8)}`:'2026-11-06',
+    `Sun: Az ${deg(CUR)}°${DOT} El ${sgn(ELEV)}°${DOT} Len ${Math.floor(dayMin/60)}h\u00a0${dayMin%60}m`,
+  ],sz.read,$('readCol').value,false);
+  block([
+    `Moon: Az ${deg(MAZ)}°${DOT} El ${sgn(MEL)}°${DOT} ${phaseName(k,waxing)} ${Math.round(k*100)}%`,
+  ],sz.extra,$('extraCol').value,false);
+  $('g').innerHTML=p.join('');
+
+  $('out').innerHTML=`<p><b>House center:</b> x=${Math.round(px)} px from the left, y=${Math.round(py)} px from the top</p>
+<p><b>${f*100}% crop:</b> ${w}×${h}. Cut <b>${left} px</b> off the left, <b>${top} px</b> off the top,
+${W-w-left} px off the right and ${H-h-top} px off the bottom.</p>
+${clamped?'<p class="warn">The crop hit the photo edge, so the house can\'t be fully centred at this crop size. The values below still keep the ring on the house.</p>':''}
+${fits?'':'<p class="warn">The ring goes past the crop edges. Reduce the ring radius.</p>'}
+${off.length?`<p class="warn">Would be cut off by the crop: ${off.join(', ')}. Reduce the ring radius or the text size.</p>`:''}
+${leadersUsed.length?`<p>Moved with leader lines: ${leadersUsed.join(', ')}.</p>`:''}
+${clash.length?`<p class="warn">Overlapping labels: ${clash.join(', ')}.</p>`:''}
+${crossed?'<p class="warn">A readout/extra line still crosses the compass (a single word wider than the space, or wrapping is off).</p>':''}
+<pre>api_compass_center_x_pct: "${(lcx/w).toFixed(3)}"
+api_compass_center_y_pct: "${(lcy/h).toFixed(3)}"
+api_compass_radius_pct: "${(r/Math.min(w,h)).toFixed(3)}"</pre><pre>N/E/S/W:   size ${(+$('cardSz').value).toFixed(3)}×r  ${$('ringCol').value}
+Sunrise:   size ${(+$('raySz').value).toFixed(3)}×r  ${$('riseCol').value}
+Sunset:    size ${(+$('raySz').value).toFixed(3)}×r  ${$('setCol').value}
+Readout:   size ${(+$('readSz').value).toFixed(3)}×r  ${$('readCol').value}
+Moon text: size ${(+$('extraSz').value).toFixed(3)}×r  ${$('extraCol').value}
+Outline:   ${ol}px
+Rise/set labels: ${$('rayMode').selectedOptions[0].text}
+Leader lines: ${$('leaders').checked?'on':'off'}
+Wrap readout/extra: ${$('wrapRead').checked?'on':'off'}, keep-out ${$('koLabels').checked?'ring + N/E/S/W':'ring only'}
+Moon:      size ${(+$('moonSz').value).toFixed(3)}×r  ${$('moonCol').value}, ${$('faceSun').checked?'lit side faces sun':'waxing right / waning left'}
+Placement: ${$('proj').selectedOptions[0].text}${$('bodyLbl').checked?', elevation labels on':''}
+Moon rays: ${$('moonRays').checked?`on${$('moonRayLbl').checked?' with labels':''}${$('moonDash').checked?', dashed':''}, ${$('moonRayCol').value}`:'off'}; moon arc ${$('moonArc').checked?`on at ${$('moonArcR').value}×r`:'off'}
+Below horizon: ${fadeOp?`see-through at ${fadeOp}, dashed outline`:'solid'}</pre>
+<p>Tell Claude: <b>crop ${w}×${h} at left ${left}, top ${top}</b>, plus the values above that you changed.</p>`;
+}
+$('wrap').addEventListener('click',e=>{const b=$('img').getBoundingClientRect();
+  px=(e.clientX-b.left)*W/b.width; py=(e.clientY-b.top)*H/b.height; draw();});
+addEventListener('keydown',e=>{const s=e.shiftKey?10:1,k={ArrowLeft:[-s,0],ArrowRight:[s,0],ArrowUp:[0,-s],ArrowDown:[0,s]}[e.key];
+  if(!k||['INPUT','SELECT'].includes(e.target.tagName))return; e.preventDefault(); px+=k[0]; py+=k[1]; draw();});
+document.querySelectorAll('input,select').forEach(i=>i.addEventListener('input',draw));
+// Wait for the photo so measured text widths use the laid-out SVG.
+const start=()=>{W=$('img').naturalWidth||W;H=$('img').naturalHeight||H;$('ov').setAttribute('viewBox',`0 0 ${W} ${H}`);draw();};
+$('img').complete?start():$('img').addEventListener('load',start);
+</script>

@@ -20,19 +20,20 @@ api_dyson_host: "10.0.0.17"
 # from the original 2600x1600/7.5MB PNG to 1600x984 and converted to JPEG
 # (quality 85) so compass.svg's embedded data: URI stays a reasonable
 # size for a panel that refreshes every minute; the untouched original is
-# kept alongside it as MiCasa-original.png. Geometry below tuned by
-# actually rendering compass.svg against this exact photo (both a
-# same-day view and a December-solstice "not today" view) and eyeballing
-# it in a browser -- the ring sits centred on the house without
-# overrunning into the neighbouring lot at #130. Re-tune the same way
-# (render standalone, no Grafana needed -- see
-# sensors-apps/astronomy/README.md) if the photo is ever replaced.
+# kept alongside it as MiCasa-original.png. Then (2026-11-07) cropped 30%
+# to 1120x689 (left 250, top 160) so the house sits dead centre and fills
+# more of the panel; the 1600x984 pre-crop version is kept as
+# tools/compass-helper/MiCasa-uncropped.jpg. Geometry below came from that
+# helper (tools/compass-helper/index.html -- open it in a browser, click
+# the house, it prints these three values). Re-tune the same way, or by
+# rendering compass.svg standalone (see sensors-apps/astronomy/README.md),
+# if the photo is ever replaced.
 api_house_image_local_path: "roles/api/files/MiCasa.jpg"
 api_house_image_remote_path: "/etc/sensors-api/house.jpg"
 api_compass_north_offset_deg: "0"
-api_compass_center_x_pct: "0.48"
-api_compass_center_y_pct: "0.475"
-api_compass_radius_pct: "0.30"
+api_compass_center_x_pct: "0.500"
+api_compass_center_y_pct: "0.500"
+api_compass_radius_pct: "0.385"
 
 ufw_extra_ports:
   - port: 80
