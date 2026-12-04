@@ -1,15 +1,23 @@
 apiVersion: 1
 datasources:
   - name: MiCasa Postgres
-    type: postgres
+    type: grafana-postgresql-datasource
     uid: cfvq4sip0ynlsf
     access: proxy
     url: 10.0.0.11:5432
-    database: api
     user: api
     isDefault: true
+    # Editable for now while the connection is sorted out. Don't rename it in
+    # the UI: provisioning looks datasources up by name, and a rename left the
+    # uid orphaned so Grafana refused to start ("same uid already exists").
     editable: true
     jsonData:
+      # Grafana 10+ reads the database from jsonData; top-level `database`
+      # is ignored.
+      database: api
+      # rpi4-db has no SSL configured yet; `require` fails to connect.
       sslmode: disable
     secureJsonData:
-      password: "{{ vault_postgres_api_password }}"
+      # Grafana expands $VAR in provisioning files as env vars, which mangled
+      # a password containing "$"; "$$" is its escape for a literal "$".
+      password: "{{ vault_postgres_api_password | replace('$', '$$') }}"
